@@ -1,0 +1,811 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>A.C.E. Identity</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;800;900&family=Barlow:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --bg:#0a0a0a;--surface:#111;--card:#181818;--border:rgba(255,255,255,0.07);
+  --lime:#AEEA00;--lime-dim:rgba(174,234,0,0.12);
+  --white:#F0F0F0;--muted:#777;
+  --blue:#3D9EFF;--amber:#FFB800;--red:#FF4757;--purple:#A855F7;--orange:#FF6B35;--teal:#00D4AA;
+}
+html,body{width:100%;min-height:100vh;background:var(--bg);color:var(--white);font-family:'Barlow',sans-serif;overflow-x:hidden;}
+
+/* SCREENS */
+.screen{display:none;flex-direction:column;min-height:100vh;width:100%;max-width:430px;margin:0 auto;position:relative;}
+.screen.active{display:flex;}
+
+/* FLASH */
+#flash{position:fixed;top:0;left:0;right:0;bottom:0;z-index:999;opacity:0;pointer-events:none;transition:opacity 0.08s;}
+#flash.bang{opacity:1;pointer-events:all;}
+
+/* STATUS BAR */
+.statusbar{display:flex;justify-content:space-between;align-items:center;padding:12px 20px 6px;font-size:12px;font-weight:600;color:var(--muted);flex-shrink:0;}
+
+/* NAV BAR */
+.nav-bar{display:flex;border-top:1px solid var(--border);background:var(--surface);flex-shrink:0;}
+.nav-item{flex:1;padding:12px 8px;text-align:center;cursor:pointer;transition:background 0.15s;border:none;background:none;}
+.nav-item:hover{background:rgba(255,255,255,0.03);}
+.nav-ico{font-size:20px;display:block;color:var(--muted);}
+.nav-lbl{font-size:10px;color:var(--muted);font-weight:600;letter-spacing:0.3px;text-transform:uppercase;margin-top:2px;}
+.nav-item.active .nav-ico,.nav-item.active .nav-lbl{color:var(--lime);}
+
+/* SECTION LABEL */
+.sec-lbl{font-family:'Barlow Condensed',sans-serif;font-size:11px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:10px;}
+
+/* SCROLL AREA */
+.scroll{flex:1;overflow-y:auto;padding:0 20px 24px;}
+.scroll::-webkit-scrollbar{display:none;}
+
+/* KEYFRAMES */
+@keyframes fadeUp{from{opacity:0;transform:translateY(16px);}to{opacity:1;transform:translateY(0);}}
+@keyframes popBounce{0%{opacity:0;transform:scale(0.4);}70%{transform:scale(1.15);}100%{opacity:1;transform:scale(1);}}
+@keyframes spin{to{transform:rotate(360deg);}}
+
+/* ===== SPLASH ===== */
+#screen-splash{align-items:center;justify-content:center;background:var(--bg);}
+.splash-logo{font-family:'Barlow Condensed',sans-serif;font-size:72px;font-weight:900;color:var(--lime);letter-spacing:-2px;line-height:1;text-align:center;animation:fadeUp 0.6s ease both;}
+.splash-sub{font-family:'Barlow Condensed',sans-serif;font-size:18px;font-weight:600;letter-spacing:3px;color:var(--white);text-transform:uppercase;margin-top:8px;text-align:center;animation:fadeUp 0.6s 0.15s ease both;}
+.splash-tagline{font-size:13px;color:var(--muted);margin-top:6px;text-align:center;font-style:italic;animation:fadeUp 0.6s 0.25s ease both;}
+.splash-btn{margin-top:48px;background:var(--lime);border:none;border-radius:14px;padding:16px 48px;font-family:'Barlow Condensed',sans-serif;font-size:20px;font-weight:900;color:#000;letter-spacing:2px;text-transform:uppercase;cursor:pointer;animation:fadeUp 0.6s 0.35s ease both;transition:transform 0.15s,background 0.15s;}
+.splash-btn:hover{background:#c8ff00;transform:scale(1.03);}
+
+/* ===== HOME ===== */
+#screen-home{background:var(--bg);}
+.home-top{padding:0 20px 20px;flex-shrink:0;}
+.home-logo{font-family:'Barlow Condensed',sans-serif;font-size:22px;font-weight:900;letter-spacing:2px;}
+.home-logo span{color:var(--lime);}
+.home-greeting{font-size:13px;color:var(--muted);margin-top:2px;}
+.streak-badge{display:flex;align-items:center;gap:6px;background:var(--lime-dim);border:1px solid rgba(174,234,0,0.25);border-radius:20px;padding:5px 14px;width:fit-content;margin-top:12px;}
+.streak-badge .snum{font-family:'Barlow Condensed',sans-serif;font-size:16px;font-weight:900;color:var(--lime);}
+.streak-badge .slbl{font-size:11px;color:var(--muted);font-weight:600;}
+.today-card{background:var(--card);border:1px solid rgba(174,234,0,0.18);border-radius:18px;padding:22px;margin-bottom:20px;position:relative;overflow:hidden;cursor:pointer;transition:border-color 0.2s,transform 0.15s;}
+.today-card:hover{border-color:rgba(174,234,0,0.4);transform:scale(1.01);}
+.today-card:active{transform:scale(0.99);}
+.tc-label{font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:4px;}
+.tc-tag{display:inline-block;background:var(--lime-dim);border:1px solid rgba(174,234,0,0.25);border-radius:20px;padding:3px 12px;font-size:11px;font-weight:700;color:var(--lime);letter-spacing:0.5px;margin-bottom:14px;}
+.tc-word{font-family:'Barlow Condensed',sans-serif;font-size:64px;font-weight:900;color:var(--lime);line-height:1;letter-spacing:-1px;text-transform:uppercase;margin-bottom:10px;}
+.tc-desc{font-size:13px;color:#999;line-height:1.55;margin-bottom:18px;}
+.tc-cta{display:flex;align-items:center;justify-content:space-between;background:var(--lime);border-radius:12px;padding:13px 18px;}
+.tc-cta-text{font-family:'Barlow Condensed',sans-serif;font-size:17px;font-weight:900;color:#000;letter-spacing:1px;text-transform:uppercase;}
+.week-row{display:flex;gap:6px;margin-bottom:20px;}
+.week-day{flex:1;background:var(--card);border:1px solid var(--border);border-radius:10px;padding:8px 4px;text-align:center;}
+.week-day.done{background:var(--lime-dim);border-color:rgba(174,234,0,0.3);}
+.wd-lbl{font-size:9px;color:var(--muted);font-weight:700;letter-spacing:1px;text-transform:uppercase;}
+.wd-dot{width:8px;height:8px;border-radius:50%;background:var(--border);margin:5px auto 0;}
+.week-day.done .wd-dot{background:var(--lime);}
+.stat-row{display:flex;gap:8px;margin-bottom:20px;}
+.stat-card{flex:1;background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px;text-align:center;}
+.stat-num{font-family:'Barlow Condensed',sans-serif;font-size:32px;font-weight:900;color:var(--lime);}
+.stat-lbl{font-size:10px;color:var(--muted);font-weight:600;letter-spacing:0.5px;text-transform:uppercase;}
+.log-item{display:flex;align-items:center;gap:14px;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:12px 14px;margin-bottom:8px;cursor:pointer;transition:transform 0.12s,border-color 0.2s;}
+.log-item:hover{transform:scale(1.01);}
+.log-ico{width:38px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;}
+.log-body{flex:1;}
+.log-word{font-family:'Barlow Condensed',sans-serif;font-size:17px;font-weight:800;color:var(--white);text-transform:uppercase;letter-spacing:0.5px;}
+.log-date{font-size:11px;color:var(--muted);}
+.log-chip{font-size:10px;font-weight:700;padding:3px 10px;border-radius:20px;}
+
+/* ===== PROMPT ===== */
+#screen-prompt{background:var(--bg);}
+.screen-header{display:flex;align-items:center;gap:12px;padding:10px 20px 14px;flex-shrink:0;}
+.back-btn{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:6px 14px;font-family:'Barlow Condensed',sans-serif;font-size:14px;font-weight:700;color:var(--muted);cursor:pointer;letter-spacing:0.5px;transition:all 0.15s;}
+.back-btn:hover{color:var(--white);border-color:rgba(255,255,255,0.2);}
+.screen-title-lbl{font-family:'Barlow Condensed',sans-serif;font-size:16px;font-weight:800;letter-spacing:2px;text-transform:uppercase;color:var(--muted);}
+.prompt-word{font-family:'Barlow Condensed',sans-serif;font-size:80px;font-weight:900;line-height:1;letter-spacing:-2px;text-transform:uppercase;margin-bottom:6px;animation:fadeUp 0.4s ease both;}
+.prompt-sub{font-size:14px;color:#999;line-height:1.55;margin-bottom:24px;animation:fadeUp 0.4s 0.08s ease both;}
+.prompt-q-lbl{font-size:11px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:8px;animation:fadeUp 0.4s 0.12s ease both;}
+.prompt-q{font-family:'Barlow Condensed',sans-serif;font-size:22px;font-weight:700;color:var(--white);line-height:1.3;margin-bottom:20px;animation:fadeUp 0.4s 0.16s ease both;}
+.prompt-textarea{width:100%;background:var(--card);border:1.5px solid var(--border);border-radius:14px;padding:16px;font-family:'Barlow',sans-serif;font-size:15px;color:var(--white);resize:none;min-height:140px;outline:none;line-height:1.6;transition:border-color 0.2s;animation:fadeUp 0.4s 0.2s ease both;}
+.prompt-textarea::placeholder{color:var(--muted);}
+.prompt-textarea:focus{border-color:rgba(174,234,0,0.4);}
+.char-count{text-align:right;font-size:11px;color:var(--muted);margin-top:6px;margin-bottom:20px;}
+.char-count.ready{color:var(--lime);}
+.claim-final-btn{width:100%;background:var(--card);border:1.5px solid var(--border);border-radius:14px;padding:16px;font-family:'Barlow Condensed',sans-serif;font-size:20px;font-weight:900;color:var(--muted);letter-spacing:2px;text-transform:uppercase;cursor:not-allowed;transition:all 0.25s;}
+.claim-final-btn.ready{background:var(--lime);color:#000;border-color:var(--lime);cursor:pointer;}
+.claim-final-btn.ready:hover{background:#c8ff00;transform:scale(1.02);}
+
+/* ===== CLAIMED ===== */
+#screen-claimed{align-items:center;justify-content:center;background:#000;text-align:center;padding:40px 28px;}
+.claimed-glow{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:400px;height:400px;pointer-events:none;border-radius:50%;}
+.claimed-icon{font-size:72px;margin-bottom:20px;animation:popBounce 0.5s 0.1s ease both;position:relative;z-index:1;}
+.claimed-title{font-family:'Barlow Condensed',sans-serif;font-size:24px;font-weight:900;letter-spacing:3px;text-transform:uppercase;color:var(--muted);margin-bottom:6px;animation:fadeUp 0.5s 0.2s ease both;position:relative;z-index:1;}
+.claimed-word{font-family:'Barlow Condensed',sans-serif;font-size:86px;font-weight:900;line-height:1;letter-spacing:-2px;text-transform:uppercase;margin-bottom:18px;animation:fadeUp 0.5s 0.28s ease both;position:relative;z-index:1;}
+.claimed-sub{font-size:14px;color:#888;line-height:1.6;margin-bottom:32px;animation:fadeUp 0.5s 0.36s ease both;position:relative;z-index:1;}
+.claimed-excerpt{background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.1);border-radius:14px;padding:16px 18px;font-size:13px;color:#ccc;font-style:italic;line-height:1.55;margin-bottom:32px;text-align:left;animation:fadeUp 0.5s 0.42s ease both;position:relative;z-index:1;max-width:340px;}
+.claimed-back-btn{background:var(--lime);border:none;border-radius:14px;padding:15px 48px;font-family:'Barlow Condensed',sans-serif;font-size:18px;font-weight:900;color:#000;letter-spacing:2px;text-transform:uppercase;cursor:pointer;animation:fadeUp 0.5s 0.48s ease both;position:relative;z-index:1;transition:transform 0.15s,background 0.15s;}
+.claimed-back-btn:hover{background:#c8ff00;transform:scale(1.03);}
+
+/* ===== STRENGTHS TAB ===== */
+#screen-strengths{background:var(--bg);}
+.strengths-top{padding:16px 20px 12px;flex-shrink:0;}
+.strengths-top h1{font-family:'Barlow Condensed',sans-serif;font-size:28px;font-weight:900;letter-spacing:1px;text-transform:uppercase;}
+.strengths-top h1 span{color:var(--lime);}
+.filter-row{display:flex;gap:8px;margin-top:12px;overflow-x:auto;padding-bottom:4px;}
+.filter-row::-webkit-scrollbar{display:none;}
+.filter-btn{flex-shrink:0;padding:6px 14px;border-radius:20px;border:1px solid var(--border);background:var(--card);font-family:'Barlow',sans-serif;font-size:12px;font-weight:600;color:var(--muted);cursor:pointer;transition:all 0.15s;}
+.filter-btn.active{background:var(--lime);color:#000;border-color:var(--lime);}
+
+.trait-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:20px;}
+.trait-card{border-radius:16px;padding:16px;cursor:pointer;position:relative;overflow:hidden;transition:transform 0.15s,box-shadow 0.15s;border:2px solid transparent;}
+.trait-card:hover{transform:scale(1.03);}
+.trait-card:active{transform:scale(0.97);}
+.trait-card.selected{border-color:rgba(255,255,255,0.3);box-shadow:0 0 20px rgba(255,255,255,0.1);}
+.tc-count{font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;opacity:0.7;margin-bottom:6px;}
+.tc-name{font-family:'Barlow Condensed',sans-serif;font-size:28px;font-weight:900;text-transform:uppercase;letter-spacing:0.5px;line-height:1;margin-bottom:4px;}
+.tc-last{font-size:10px;opacity:0.65;}
+.tc-bar-track{height:4px;border-radius:2px;background:rgba(255,255,255,0.15);margin-top:10px;overflow:hidden;}
+.tc-bar-fill{height:100%;border-radius:2px;background:rgba(255,255,255,0.6);}
+
+.detail-panel{background:var(--card2);border:1px solid var(--border);border-radius:18px;padding:20px;margin-bottom:20px;display:none;}
+.detail-panel.open{display:block;}
+.dp-header{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:14px;}
+.dp-word{font-family:'Barlow Condensed',sans-serif;font-size:48px;font-weight:900;text-transform:uppercase;letter-spacing:-1px;line-height:1;}
+.dp-close{background:rgba(255,255,255,0.08);border:none;border-radius:8px;width:32px;height:32px;color:var(--muted);font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;}
+.dp-stats{display:flex;gap:10px;margin-bottom:14px;}
+.dp-stat{flex:1;background:rgba(0,0,0,0.25);border-radius:10px;padding:10px;text-align:center;}
+.dp-stat-num{font-family:'Barlow Condensed',sans-serif;font-size:24px;font-weight:900;}
+.dp-stat-lbl{font-size:10px;opacity:0.65;font-weight:600;letter-spacing:0.5px;text-transform:uppercase;}
+.dp-entries-label{font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin-bottom:8px;}
+.dp-entry{background:rgba(0,0,0,0.2);border-radius:10px;padding:10px 12px;margin-bottom:8px;}
+.dp-entry-date{font-size:10px;color:var(--muted);margin-bottom:3px;}
+.dp-entry-text{font-size:12px;color:#ccc;line-height:1.5;font-style:italic;}
+
+/* ===== WATCH TAB ===== */
+#screen-watch{background:var(--bg);}
+.watch-top{padding:16px 20px 12px;flex-shrink:0;}
+.watch-top h1{font-family:'Barlow Condensed',sans-serif;font-size:28px;font-weight:900;letter-spacing:1px;text-transform:uppercase;}
+.watch-top h1 span{color:var(--lime);}
+.watch-frame-wrap{display:flex;justify-content:center;margin-bottom:24px;}
+.watch-device{width:160px;height:190px;background:#111;border-radius:40px;border:2px solid rgba(255,255,255,0.12);position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;}
+.watch-device::before{content:'';position:absolute;top:0;left:0;right:0;height:4px;}
+.watch-ring{position:absolute;top:-8px;left:50%;transform:translateX(-50%);width:28px;height:14px;background:#1a1a1a;border-radius:4px 4px 0 0;border:2px solid rgba(255,255,255,0.08);border-bottom:none;}
+.watch-btn{position:absolute;right:-4px;top:55px;width:5px;height:30px;background:#2a2a2a;border-radius:0 4px 4px 0;}
+.watch-time{font-family:'Barlow Condensed',sans-serif;font-size:42px;font-weight:900;color:var(--white);line-height:1;letter-spacing:-1px;}
+.watch-date{font-size:10px;color:var(--muted);letter-spacing:1.5px;text-transform:uppercase;margin:2px 0 10px;}
+.watch-strength-label{font-size:9px;color:var(--muted);letter-spacing:1.5px;text-transform:uppercase;}
+.watch-strength-word{font-family:'Barlow Condensed',sans-serif;font-size:24px;font-weight:900;text-transform:uppercase;letter-spacing:0.5px;line-height:1;margin-top:2px;}
+.watch-tap-btn{margin-top:10px;border:none;border-radius:20px;padding:4px 14px;font-family:'Barlow Condensed',sans-serif;font-size:11px;font-weight:800;color:#000;letter-spacing:0.5px;text-transform:uppercase;cursor:pointer;background:var(--lime);}
+
+.watch-feature{display:flex;align-items:center;gap:14px;background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px 16px;margin-bottom:10px;}
+.wf-icon{width:42px;height:42px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;}
+.wf-body{flex:1;}
+.wf-name{font-size:14px;font-weight:600;color:var(--white);margin-bottom:2px;}
+.wf-desc{font-size:12px;color:var(--muted);line-height:1.4;}
+.wf-toggle{width:42px;height:24px;border-radius:12px;border:none;cursor:pointer;position:relative;transition:background 0.2s;flex-shrink:0;}
+.wf-toggle::after{content:'';position:absolute;top:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:left 0.2s;}
+.wf-toggle.on{background:var(--lime);}
+.wf-toggle.on::after{left:21px;}
+.wf-toggle.off{background:#333;}
+.wf-toggle.off::after{left:3px;}
+
+.watch-theme-row{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-top:8px;}
+.wt-swatch{width:100%;aspect-ratio:1;border-radius:10px;cursor:pointer;border:2px solid transparent;transition:transform 0.15s,border-color 0.15s;}
+.wt-swatch:hover{transform:scale(1.1);}
+.wt-swatch.selected{border-color:#fff;transform:scale(1.15);}
+
+/* ===== PROFILE TAB ===== */
+#screen-profile{background:var(--bg);}
+.profile-top{padding:20px;flex-shrink:0;}
+.profile-avatar{width:72px;height:72px;border-radius:50%;background:var(--lime);display:flex;align-items:center;justify-content:center;font-family:'Barlow Condensed',sans-serif;font-size:30px;font-weight:900;color:#000;margin-bottom:12px;}
+.profile-name{font-family:'Barlow Condensed',sans-serif;font-size:28px;font-weight:900;letter-spacing:0.5px;}
+.profile-handle{font-size:13px;color:var(--muted);margin-top:2px;}
+.profile-tag{display:inline-block;border-radius:20px;padding:4px 14px;font-size:12px;font-weight:700;margin-top:10px;letter-spacing:0.5px;}
+
+.profile-stat-row{display:flex;gap:10px;margin:20px 0 0;}
+.ps-card{flex:1;background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px;text-align:center;}
+.ps-num{font-family:'Barlow Condensed',sans-serif;font-size:28px;font-weight:900;color:var(--lime);}
+.ps-lbl{font-size:10px;color:var(--muted);font-weight:600;letter-spacing:0.5px;text-transform:uppercase;}
+
+.trait-bar-list{margin-bottom:20px;}
+.tbl-item{margin-bottom:12px;}
+.tbl-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;}
+.tbl-name{font-size:14px;font-weight:600;color:var(--white);}
+.tbl-pct{font-size:13px;font-weight:700;}
+.tbl-track{background:rgba(255,255,255,0.07);border-radius:4px;height:7px;overflow:hidden;}
+.tbl-fill{height:100%;border-radius:4px;transition:width 0.8s ease;}
+
+.ai-card{background:rgba(61,158,255,0.06);border:1px solid rgba(61,158,255,0.2);border-radius:14px;padding:16px;margin-bottom:20px;}
+.ai-card-label{font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--blue);margin-bottom:8px;}
+.ai-card p{font-size:13px;color:#bbb;line-height:1.6;}
+
+.setting-row{display:flex;align-items:center;justify-content:space-between;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:14px 16px;margin-bottom:8px;}
+.setting-label{font-size:14px;font-weight:500;color:var(--white);}
+.setting-sub{font-size:11px;color:var(--muted);margin-top:2px;}
+.setting-toggle{width:42px;height:24px;border-radius:12px;border:none;cursor:pointer;position:relative;transition:background 0.2s;flex-shrink:0;}
+.setting-toggle::after{content:'';position:absolute;top:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:left 0.2s;}
+.setting-toggle.on{background:var(--lime);}
+.setting-toggle.on::after{left:21px;}
+.setting-toggle.off{background:#333;}
+.setting-toggle.off::after{left:3px;}
+</style>
+</head>
+<body>
+<div id="flash"></div>
+
+<!-- ===== SPLASH ===== -->
+<div id="screen-splash" class="screen active">
+  <div style="text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;padding:40px;">
+    <div style="font-family:'Barlow Condensed',sans-serif;font-size:11px;font-weight:700;letter-spacing:4px;text-transform:uppercase;color:var(--muted);margin-bottom:16px;animation:fadeUp 0.5s ease both;">Mental Performance App</div>
+    <div class="splash-logo">A.C.E.</div>
+    <div class="splash-sub">Identity</div>
+    <div class="splash-tagline">Acknowledge. Claim. Express.</div>
+    <div style="width:60px;height:3px;background:var(--lime);margin:24px auto 0;animation:fadeUp 0.6s 0.4s ease both;"></div>
+    <button class="splash-btn" onclick="showHome()">Get Started</button>
+    <div style="margin-top:40px;font-size:12px;color:var(--muted);animation:fadeUp 0.6s 0.5s ease both;">Train the Mind. Trust the Body.</div>
+  </div>
+</div>
+
+<!-- ===== HOME ===== -->
+<div id="screen-home" class="screen">
+  <div class="statusbar"><span id="clk1">9:41</span><span>●●● 5G 100%</span></div>
+  <div class="home-top">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+      <div>
+        <div class="home-logo"><span>A.C.E.</span> Identity</div>
+        <div class="home-greeting">Good morning — own today.</div>
+      </div>
+      <div onclick="showTab('profile')" style="width:36px;height:36px;border-radius:50%;background:var(--lime-dim);border:1.5px solid rgba(174,234,0,0.3);display:flex;align-items:center;justify-content:center;font-family:'Barlow Condensed',sans-serif;font-size:15px;font-weight:900;color:var(--lime);cursor:pointer;">J</div>
+    </div>
+    <div class="streak-badge"><span class="snum">🔥 <span id="streak-display">12</span></span><span class="slbl">&nbsp;day streak</span></div>
+  </div>
+  <div class="scroll">
+    <div class="today-card" onclick="showPrompt()">
+      <div class="tc-label">Core Strength · Today</div>
+      <div class="tc-tag" id="home-tag">#022 — Today</div>
+      <div class="tc-word" id="home-word">Resilient</div>
+      <div class="tc-desc" id="home-desc">You've faced setbacks that would end others — and kept going.</div>
+      <div class="tc-cta"><span class="tc-cta-text">Acknowledge This Strength</span><span style="font-size:20px;color:#000;font-weight:900;">→</span></div>
+    </div>
+    <div class="sec-lbl">This Week</div>
+    <div class="week-row" id="week-row">
+      <div class="week-day done"><div class="wd-lbl">Mon</div><div class="wd-dot"></div></div>
+      <div class="week-day done"><div class="wd-lbl">Tue</div><div class="wd-dot"></div></div>
+      <div class="week-day done"><div class="wd-lbl">Wed</div><div class="wd-dot"></div></div>
+      <div class="week-day done"><div class="wd-lbl">Thu</div><div class="wd-dot"></div></div>
+      <div class="week-day done"><div class="wd-lbl">Fri</div><div class="wd-dot"></div></div>
+      <div class="week-day"><div class="wd-lbl">Sat</div><div class="wd-dot"></div></div>
+      <div class="week-day"><div class="wd-lbl">Sun</div><div class="wd-dot"></div></div>
+    </div>
+    <div class="sec-lbl">Your Identity</div>
+    <div class="stat-row">
+      <div class="stat-card"><div class="stat-num" id="home-total">24</div><div class="stat-lbl">Claimed</div></div>
+      <div class="stat-card"><div class="stat-num" id="home-streak2">12</div><div class="stat-lbl">Streak</div></div>
+      <div class="stat-card"><div class="stat-num">94%</div><div class="stat-lbl">Consistency</div></div>
+    </div>
+    <div class="sec-lbl">Recent Strengths</div>
+    <div id="recent-log"></div>
+  </div>
+  <div class="nav-bar">
+    <button class="nav-item active" onclick="showTab('home')"><span class="nav-ico">🏠</span><div class="nav-lbl">Home</div></button>
+    <button class="nav-item" onclick="showTab('strengths')"><span class="nav-ico">💪</span><div class="nav-lbl">Strengths</div></button>
+    <button class="nav-item" onclick="showTab('watch')"><span class="nav-ico">⌚</span><div class="nav-lbl">Watch</div></button>
+    <button class="nav-item" onclick="showTab('profile')"><span class="nav-ico">👤</span><div class="nav-lbl">Profile</div></button>
+  </div>
+</div>
+
+<!-- ===== PROMPT ===== -->
+<div id="screen-prompt" class="screen">
+  <div class="statusbar"><span id="clk2">9:41</span><span>●●● 5G 100%</span></div>
+  <div class="screen-header">
+    <button class="back-btn" onclick="showHome()">← Back</button>
+    <div class="screen-title-lbl">Acknowledge</div>
+  </div>
+  <div class="scroll">
+    <div class="prompt-word" id="p-word" style="color:var(--lime);">Resilient</div>
+    <div class="prompt-sub" id="p-sub">You've faced setbacks that would end others — and kept going.</div>
+    <div class="prompt-q-lbl">Your Prompt</div>
+    <div class="prompt-q" id="p-q">"Where did this show up for you recently?"</div>
+    <textarea class="prompt-textarea" id="claim-text" placeholder="Write your answer here — be honest and specific." maxlength="500" oninput="onType()"></textarea>
+    <div class="char-count" id="char-count">0 / 500</div>
+    <button class="claim-final-btn" id="claim-btn" onclick="doClaim()">Claim This Strength ✓</button>
+    <div style="margin-top:16px;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:14px 16px;">
+      <div style="font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin-bottom:6px;">Why this matters</div>
+      <div style="font-size:12px;color:#888;line-height:1.6;">Writing activates identity-based behavior change. You're building evidence that this is who you are.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== CLAIMED ===== -->
+<div id="screen-claimed" class="screen">
+  <div class="claimed-glow" id="claimed-glow"></div>
+  <div class="claimed-icon">⚡</div>
+  <div class="claimed-title">Strength Locked In</div>
+  <div class="claimed-word" id="c-word" style="color:var(--lime);">Resilient</div>
+  <div class="claimed-sub">Your identity is updated.<br>Your watch face will reflect this strength.</div>
+  <div class="claimed-excerpt"><strong id="c-word2" style="font-style:normal;">Your reflection:</strong><br><span id="c-text" style="font-style:italic;"></span></div>
+  <button class="claimed-back-btn" onclick="afterClaim()">Back to Dashboard</button>
+</div>
+
+<!-- ===== STRENGTHS TAB ===== -->
+<div id="screen-strengths" class="screen">
+  <div class="statusbar"><span id="clk3">9:41</span><span>●●● 5G 100%</span></div>
+  <div class="strengths-top">
+    <h1>My <span>Strengths</span></h1>
+    <div class="filter-row" id="filter-row">
+      <button class="filter-btn active" onclick="setFilter('all',this)">All</button>
+      <button class="filter-btn" onclick="setFilter('top',this)">Top Traits</button>
+      <button class="filter-btn" onclick="setFilter('recent',this)">Recent</button>
+    </div>
+  </div>
+  <div class="scroll">
+    <div class="detail-panel" id="detail-panel">
+      <div class="dp-header">
+        <div>
+          <div style="font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:rgba(255,255,255,0.5);margin-bottom:4px;">Selected Strength</div>
+          <div class="dp-word" id="dp-word">Resilient</div>
+        </div>
+        <button class="dp-close" onclick="closeDetail()">✕</button>
+      </div>
+      <div class="dp-stats">
+        <div class="dp-stat"><div class="dp-stat-num" id="dp-count">0</div><div class="dp-stat-lbl">Times Claimed</div></div>
+        <div class="dp-stat"><div class="dp-stat-num" id="dp-pct">0%</div><div class="dp-stat-lbl">Consistency</div></div>
+        <div class="dp-stat"><div class="dp-stat-num" id="dp-streak">0</div><div class="dp-stat-lbl">Best Streak</div></div>
+      </div>
+      <div class="dp-entries-label">Your Reflections</div>
+      <div id="dp-entries"></div>
+    </div>
+    <div class="trait-grid" id="trait-grid"></div>
+  </div>
+  <div class="nav-bar">
+    <button class="nav-item" onclick="showTab('home')"><span class="nav-ico">🏠</span><div class="nav-lbl">Home</div></button>
+    <button class="nav-item active" onclick="showTab('strengths')"><span class="nav-ico">💪</span><div class="nav-lbl">Strengths</div></button>
+    <button class="nav-item" onclick="showTab('watch')"><span class="nav-ico">⌚</span><div class="nav-lbl">Watch</div></button>
+    <button class="nav-item" onclick="showTab('profile')"><span class="nav-ico">👤</span><div class="nav-lbl">Profile</div></button>
+  </div>
+</div>
+
+<!-- ===== WATCH TAB ===== -->
+<div id="screen-watch" class="screen">
+  <div class="statusbar"><span id="clk4">9:41</span><span>●●● 5G 100%</span></div>
+  <div class="watch-top"><h1>Watch <span>Sync</span></h1></div>
+  <div class="scroll">
+    <div class="watch-frame-wrap">
+      <div class="watch-device" id="watch-device">
+        <div class="watch-ring"></div>
+        <div class="watch-btn"></div>
+        <div id="watch-glow" style="position:absolute;top:0;left:0;right:0;bottom:0;pointer-events:none;border-radius:38px;"></div>
+        <div class="watch-time" id="watch-time">9:41</div>
+        <div class="watch-date">SUN · APR 26</div>
+        <div class="watch-strength-label">Today's Strength</div>
+        <div class="watch-strength-word" id="watch-word" style="color:var(--lime);">Resilient</div>
+        <button class="watch-tap-btn" onclick="showPrompt()" style="background:var(--lime);">Claim</button>
+      </div>
+    </div>
+    <div class="sec-lbl">Watch Features</div>
+    <div class="watch-feature">
+      <div class="wf-icon" style="background:rgba(174,234,0,0.1);">📳</div>
+      <div class="wf-body"><div class="wf-name">Haptic Strength Alerts</div><div class="wf-desc">Random vibrations send your daily strength prompt</div></div>
+      <button class="wf-toggle on" onclick="toggleThis(this)"></button>
+    </div>
+    <div class="watch-feature">
+      <div class="wf-icon" style="background:rgba(61,158,255,0.1);">🎨</div>
+      <div class="wf-body"><div class="wf-name">Dynamic Watch Face Color</div><div class="wf-desc">Color shifts to match your claimed strength</div></div>
+      <button class="wf-toggle on" onclick="toggleThis(this)"></button>
+    </div>
+    <div class="watch-feature">
+      <div class="wf-icon" style="background:rgba(255,184,0,0.1);">❤️</div>
+      <div class="wf-body"><div class="wf-name">Health App Sync</div><div class="wf-desc">Personalizes prompts using biometric data</div></div>
+      <button class="wf-toggle on" onclick="toggleThis(this)"></button>
+    </div>
+    <div class="watch-feature">
+      <div class="wf-icon" style="background:rgba(168,85,247,0.1);">🤖</div>
+      <div class="wf-body"><div class="wf-name">AI Strength Learning</div><div class="wf-desc">Learns your patterns, unlocks new strengths</div></div>
+      <button class="wf-toggle on" onclick="toggleThis(this)"></button>
+    </div>
+    <div class="sec-lbl" style="margin-top:8px;">Watch Face Color Theme</div>
+    <div style="background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px;">
+      <div style="font-size:12px;color:var(--muted);margin-bottom:12px;">Color changes automatically when you claim a strength. Tap to preview.</div>
+      <div class="watch-theme-row" id="watch-swatches"></div>
+    </div>
+  </div>
+  <div class="nav-bar">
+    <button class="nav-item" onclick="showTab('home')"><span class="nav-ico">🏠</span><div class="nav-lbl">Home</div></button>
+    <button class="nav-item" onclick="showTab('strengths')"><span class="nav-ico">💪</span><div class="nav-lbl">Strengths</div></button>
+    <button class="nav-item active" onclick="showTab('watch')"><span class="nav-ico">⌚</span><div class="nav-lbl">Watch</div></button>
+    <button class="nav-item" onclick="showTab('profile')"><span class="nav-ico">👤</span><div class="nav-lbl">Profile</div></button>
+  </div>
+</div>
+
+<!-- ===== PROFILE TAB ===== -->
+<div id="screen-profile" class="screen">
+  <div class="statusbar"><span id="clk5">9:41</span><span>●●● 5G 100%</span></div>
+  <div class="profile-top">
+    <div class="profile-avatar">J</div>
+    <div class="profile-name">Jordan Mitchell</div>
+    <div class="profile-handle">@jordan · Member since Jan 2024</div>
+    <div class="profile-tag" id="profile-tag" style="background:rgba(174,234,0,0.12);color:var(--lime);border:1px solid rgba(174,234,0,0.25);">⚡ Top Trait: Resilient</div>
+    <div class="profile-stat-row">
+      <div class="ps-card"><div class="ps-num" id="profile-total">24</div><div class="ps-lbl">Total Claimed</div></div>
+      <div class="ps-card"><div class="ps-num" id="profile-streak">12</div><div class="ps-lbl">Day Streak</div></div>
+      <div class="ps-card"><div class="ps-num">6</div><div class="ps-lbl">Strengths</div></div>
+    </div>
+  </div>
+  <div class="scroll">
+    <div class="sec-lbl">Identity Profile</div>
+    <div class="trait-bar-list" id="profile-bars"></div>
+    <div class="ai-card">
+      <div class="ai-card-label">AI Insight</div>
+      <p id="ai-insight-text">You claim <strong style="color:var(--white);">Resilient</strong> most often after high-stress mornings. Your consistency peaks on weekdays — you're building a real identity pattern. Keep going.</p>
+    </div>
+    <div class="sec-lbl">Settings</div>
+    <div class="setting-row">
+      <div><div class="setting-label">Daily Notifications</div><div class="setting-sub">Random strength prompts throughout the day</div></div>
+      <button class="setting-toggle on" onclick="toggleThis(this)"></button>
+    </div>
+    <div class="setting-row">
+      <div><div class="setting-label">Watch Haptics</div><div class="setting-sub">Vibrate when a new strength is available</div></div>
+      <button class="setting-toggle on" onclick="toggleThis(this)"></button>
+    </div>
+    <div class="setting-row">
+      <div><div class="setting-label">Lock Screen Color</div><div class="setting-sub">Change phone color after claiming</div></div>
+      <button class="setting-toggle on" onclick="toggleThis(this)"></button>
+    </div>
+    <div class="setting-row" style="margin-bottom:4px;">
+      <div><div class="setting-label">Health App Sync</div><div class="setting-sub">Use biometrics to personalize prompts</div></div>
+      <button class="setting-toggle off" onclick="toggleThis(this)"></button>
+    </div>
+  </div>
+  <div class="nav-bar">
+    <button class="nav-item" onclick="showTab('home')"><span class="nav-ico">🏠</span><div class="nav-lbl">Home</div></button>
+    <button class="nav-item" onclick="showTab('strengths')"><span class="nav-ico">💪</span><div class="nav-lbl">Strengths</div></button>
+    <button class="nav-item" onclick="showTab('watch')"><span class="nav-ico">⌚</span><div class="nav-lbl">Watch</div></button>
+    <button class="nav-item active" onclick="showTab('profile')"><span class="nav-ico">👤</span><div class="nav-lbl">Profile</div></button>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// DATA
+// ============================================================
+const STRENGTHS_DEF = [
+  {id:'resilient', word:'Resilient', color:'#AEEA00', bg:'#1a2200', emoji:'💪',
+   desc:"You've faced setbacks that would end others — and kept going.",
+   q:'"Where did this show up for you recently? Describe a real moment."'},
+  {id:'disciplined', word:'Disciplined', color:'#3D9EFF', bg:'#001833', emoji:'🎯',
+   desc:"You show up when it's hard, when nobody's watching.",
+   q:'"What did you do today that most people would have skipped?"'},
+  {id:'focused', word:'Focused', color:'#FFB800', bg:'#1f1400', emoji:'🧠',
+   desc:"Noise is everywhere. You cut through it and lock in.",
+   q:'"Describe a time this week when you locked in completely."'},
+  {id:'composed', word:'Composed', color:'#A855F7', bg:'#1a0033', emoji:'🧘',
+   desc:"When the moment is biggest, you slow down instead of speeding up.",
+   q:'"Recall a high-pressure moment where you kept your cool."'},
+  {id:'confident', word:'Confident', color:'#FF6B35', bg:'#200c00', emoji:'⚡',
+   desc:"Not arrogance — earned belief. You know what you're capable of.",
+   q:'"What\'s one thing you did recently that reminded you of your capability?"'},
+  {id:'driven', word:'Driven', color:'#00D4AA', bg:'#001f1a', emoji:'🔥',
+   desc:"Something inside keeps pushing even when motivation runs dry.",
+   q:'"What are you chasing that most people think is too ambitious?"'},
+];
+
+// Pre-loaded claim history
+let claimHistory = [
+  {id:'resilient', date:'Apr 25', time:'2:30 PM', text:'I was exhausted after practice but finished all my drills anyway. Coach said I was the last one on the court.'},
+  {id:'disciplined', date:'Apr 24', time:'11:00 AM', text:'Woke up at 5am for film study even though I stayed up late. Nobody told me to — I just knew it mattered.'},
+  {id:'focused', date:'Apr 23', time:'9:15 AM', text:'Game was loud, crowd was going crazy, but I stayed in the moment every single play. Best game this season.'},
+  {id:'resilient', date:'Apr 22', time:'3:00 PM', text:'Got benched in the second quarter. Instead of sulking I watched the game, took notes, stayed mentally in it.'},
+  {id:'composed', date:'Apr 21', time:'7:45 PM', text:'Down by 2 with 10 seconds left. I took a breath, slowed my heartrate, hit both free throws. We won.'},
+  {id:'confident', date:'Apr 20', time:'10:00 AM', text:'Coach questioned my shot selection. I respectfully explained my reasoning and stayed confident in my game.'},
+  {id:'driven', date:'Apr 19', time:'6:00 AM', text:'Everyone had the day off. I went to the gym anyway for 2 hours of solo skill work. No one saw it. I did it anyway.'},
+  {id:'disciplined', date:'Apr 18', time:'1:00 PM', text:'Skipped a party to review my nutrition plan and sleep schedule. Boring? Yes. Worth it? Definitely.'},
+  {id:'focused', date:'Apr 17', time:'8:30 AM', text:'Put my phone away for 4 hours and broke down film. Got 3 insights that changed how I read the defense.'},
+  {id:'resilient', date:'Apr 16', time:'4:15 PM', text:'Got cut from the starting lineup rotation this week. I kept showing up with energy and earned my spot back in 3 days.'},
+  {id:'confident', date:'Apr 15', time:'2:00 PM', text:'Presented my training plan to the coaching staff. Spoke clearly, held eye contact, owned the room.'},
+  {id:'driven', date:'Apr 14', time:'5:30 AM', text:'6 AM lift when it was 38 degrees outside. Got there before anyone. Left after everyone.'},
+];
+
+let currentStrengthIdx = 0;
+let selectedTraitId = null;
+let currentFilter = 'all';
+
+// ============================================================
+// CLOCK
+// ============================================================
+function updateClock(){
+  const now=new Date();
+  const t=now.getHours().toString().padStart(2,'0')+':'+now.getMinutes().toString().padStart(2,'0');
+  ['clk1','clk2','clk3','clk4','clk5','watch-time'].forEach(id=>{
+    const el=document.getElementById(id);
+    if(el)el.textContent=t;
+  });
+}
+updateClock();setInterval(updateClock,10000);
+
+// ============================================================
+// SCREEN NAVIGATION
+// ============================================================
+function goScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo(0,0);
+}
+
+function showHome(){goScreen('screen-home');refreshHome();}
+
+function showPrompt(){
+  const s=STRENGTHS_DEF[currentStrengthIdx];
+  document.getElementById('p-word').textContent=s.word;
+  document.getElementById('p-word').style.color=s.color;
+  document.getElementById('p-sub').textContent=s.desc;
+  document.getElementById('p-q').textContent=s.q;
+  document.getElementById('claim-text').value='';
+  document.getElementById('char-count').textContent='0 / 500';
+  document.getElementById('char-count').classList.remove('ready');
+  document.getElementById('claim-btn').classList.remove('ready');
+  goScreen('screen-prompt');
+}
+
+function showTab(tab){
+  const map={home:'screen-home',strengths:'screen-strengths',watch:'screen-watch',profile:'screen-profile'};
+  goScreen(map[tab]);
+  if(tab==='home')refreshHome();
+  if(tab==='strengths')renderStrengths();
+  if(tab==='watch')renderWatch();
+  if(tab==='profile')renderProfile();
+}
+
+// ============================================================
+// TYPING + CLAIM
+// ============================================================
+function onType(){
+  const ta=document.getElementById('claim-text');
+  const btn=document.getElementById('claim-btn');
+  const cc=document.getElementById('char-count');
+  const len=ta.value.trim().length;
+  cc.textContent=ta.value.length+' / 500';
+  if(len>=20){btn.classList.add('ready');cc.classList.add('ready');}
+  else{btn.classList.remove('ready');cc.classList.remove('ready');}
+}
+
+function doClaim(){
+  const ta=document.getElementById('claim-text');
+  if(ta.value.trim().length<20)return;
+  const s=STRENGTHS_DEF[currentStrengthIdx];
+  const text=ta.value.trim();
+
+  // Save to history
+  const now=new Date();
+  const months=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const dateStr=months[now.getMonth()]+' '+now.getDate();
+  const timeStr=now.getHours().toString().padStart(2,'0')+':'+now.getMinutes().toString().padStart(2,'0');
+  claimHistory.unshift({id:s.id,date:dateStr,time:timeStr,text});
+
+  // Flash
+  const flash=document.getElementById('flash');
+  flash.style.background=s.color;
+  flash.classList.add('bang');
+  setTimeout(()=>flash.classList.remove('bang'),350);
+
+  // Show claimed screen
+  setTimeout(()=>{
+    document.getElementById('c-word').textContent=s.word;
+    document.getElementById('c-word').style.color=s.color;
+    document.getElementById('claimed-glow').style.background=`radial-gradient(ellipse,${s.color}30 0%,transparent 70%)`;
+    document.getElementById('c-word2').style.color=s.color;
+    document.getElementById('c-text').textContent=text.length>200?text.slice(0,200)+'…':text;
+    goScreen('screen-claimed');
+  },200);
+}
+
+function afterClaim(){
+  currentStrengthIdx=(currentStrengthIdx+1)%STRENGTHS_DEF.length;
+  refreshHome();
+  goScreen('screen-home');
+}
+
+// ============================================================
+// HOME REFRESH
+// ============================================================
+function refreshHome(){
+  const s=STRENGTHS_DEF[currentStrengthIdx];
+  document.getElementById('home-word').textContent=s.word;
+  document.getElementById('home-word').style.color=s.color;
+  document.getElementById('home-desc').textContent=s.desc;
+  document.getElementById('home-tag').textContent='#0'+(22+currentStrengthIdx)+' — Today';
+  const total=claimHistory.length;
+  document.getElementById('home-total').textContent=total;
+  document.getElementById('home-streak2').textContent=12+Math.floor(claimHistory.filter(c=>c.id===s.id).length/2);
+  document.getElementById('streak-display').textContent=12+Math.floor(total/6);
+  renderRecentLog();
+}
+
+function renderRecentLog(){
+  const container=document.getElementById('recent-log');
+  const recent=claimHistory.slice(0,4);
+  container.innerHTML=recent.map(c=>{
+    const def=STRENGTHS_DEF.find(x=>x.id===c.id);
+    return `<div class="log-item" onclick="showTab('strengths')">
+      <div class="log-ico" style="background:${def.color}18;">${def.emoji}</div>
+      <div class="log-body">
+        <div class="log-word" style="color:${def.color};">${def.word}</div>
+        <div class="log-date">${c.date} · ${c.time}</div>
+      </div>
+      <div class="log-chip" style="background:${def.color}18;color:${def.color};">Claimed</div>
+    </div>`;
+  }).join('');
+}
+
+// ============================================================
+// STRENGTHS TAB
+// ============================================================
+function setFilter(f,btn){
+  currentFilter=f;
+  document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  closeDetail();
+  renderStrengths();
+}
+
+function renderStrengths(){
+  const grid=document.getElementById('trait-grid');
+  let defs=[...STRENGTHS_DEF];
+
+  // Calculate counts
+  const counts={};
+  STRENGTHS_DEF.forEach(s=>{counts[s.id]=claimHistory.filter(c=>c.id===s.id).length;});
+  const total=claimHistory.length||1;
+
+  if(currentFilter==='top') defs.sort((a,b)=>counts[b.id]-counts[a.id]);
+  if(currentFilter==='recent'){
+    const order=[];
+    claimHistory.forEach(c=>{if(!order.includes(c.id))order.push(c.id);});
+    defs.sort((a,b)=>order.indexOf(a.id)-order.indexOf(b.id));
+  }
+
+  grid.innerHTML=defs.map(s=>{
+    const cnt=counts[s.id]||0;
+    const pct=Math.round((cnt/total)*100);
+    const isSelected=selectedTraitId===s.id;
+    return `<div class="trait-card ${isSelected?'selected':''}" 
+      style="background:${s.bg};border-color:${isSelected?s.color:'transparent'};"
+      onclick="selectTrait('${s.id}')">
+      <div class="tc-count" style="color:${s.color};">${cnt}x claimed</div>
+      <div class="tc-name" style="color:${s.color};">${s.word}</div>
+      <div class="tc-last" style="color:${s.color};">${getLastDate(s.id)}</div>
+      <div class="tc-bar-track">
+        <div class="tc-bar-fill" style="width:${pct}%;background:${s.color};"></div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function getLastDate(id){
+  const found=claimHistory.find(c=>c.id===id);
+  return found?'Last: '+found.date:'Not yet claimed';
+}
+
+function selectTrait(id){
+  selectedTraitId=id;
+  renderStrengths();
+  openDetail(id);
+}
+
+function openDetail(id){
+  const def=STRENGTHS_DEF.find(s=>s.id===id);
+  const entries=claimHistory.filter(c=>c.id===id);
+  const total=claimHistory.length||1;
+  const pct=Math.round((entries.length/total)*100);
+
+  document.getElementById('dp-word').textContent=def.word;
+  document.getElementById('dp-word').style.color=def.color;
+  document.getElementById('dp-count').textContent=entries.length;
+  document.getElementById('dp-count').style.color=def.color;
+  document.getElementById('dp-pct').textContent=pct+'%';
+  document.getElementById('dp-pct').style.color=def.color;
+  document.getElementById('dp-streak').textContent=Math.max(1,Math.floor(entries.length/2));
+  document.getElementById('dp-streak').style.color=def.color;
+
+  const panel=document.getElementById('detail-panel');
+  panel.style.borderLeft=`4px solid ${def.color}`;
+  panel.style.background=def.bg;
+
+  document.getElementById('dp-entries').innerHTML=entries.length
+    ? entries.slice(0,5).map(e=>`<div class="dp-entry">
+        <div class="dp-entry-date">${e.date} · ${e.time}</div>
+        <div class="dp-entry-text">"${e.text}"</div>
+      </div>`).join('')
+    : '<div style="font-size:12px;color:var(--muted);padding:8px 0;">No reflections yet — go claim this strength!</div>';
+
+  panel.classList.add('open');
+  panel.scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+
+function closeDetail(){
+  selectedTraitId=null;
+  document.getElementById('detail-panel').classList.remove('open');
+  renderStrengths();
+}
+
+// ============================================================
+// WATCH TAB
+// ============================================================
+function renderWatch(){
+  const s=STRENGTHS_DEF[currentStrengthIdx];
+  document.getElementById('watch-word').textContent=s.word;
+  document.getElementById('watch-word').style.color=s.color;
+  document.getElementById('watch-tap-btn') && (document.getElementById('watch-tap-btn').style.background=s.color);
+  document.getElementById('watch-device').style.borderColor=s.color+'44';
+  document.getElementById('watch-glow').style.background=`radial-gradient(ellipse at top,${s.color}15 0%,transparent 60%)`;
+  document.getElementById('watch-device').querySelector('.watch-device::before');
+
+  const swatches=document.getElementById('watch-swatches');
+  swatches.innerHTML=STRENGTHS_DEF.map(def=>`
+    <div class="wt-swatch ${def.id===s.id?'selected':''}" 
+      style="background:${def.color};"
+      onclick="previewWatchColor('${def.id}')"
+      title="${def.word}">
+    </div>`).join('');
+}
+
+function previewWatchColor(id){
+  const def=STRENGTHS_DEF.find(s=>s.id===id);
+  document.getElementById('watch-word').textContent=def.word;
+  document.getElementById('watch-word').style.color=def.color;
+  document.getElementById('watch-device').style.borderColor=def.color+'44';
+  document.getElementById('watch-glow').style.background=`radial-gradient(ellipse at top,${def.color}20 0%,transparent 60%)`;
+  document.getElementById('watch-device').querySelector('.watch-device::before');
+  // Update top bar color via inline style hack
+  const d=document.getElementById('watch-device');
+  d.style.setProperty('--preview-color',def.color);
+
+  // Re-render swatches to update selected
+  document.querySelectorAll('.wt-swatch').forEach((sw,i)=>{
+    sw.classList.toggle('selected',STRENGTHS_DEF[i].id===id);
+  });
+}
+
+// ============================================================
+// PROFILE TAB
+// ============================================================
+function renderProfile(){
+  const counts={};
+  STRENGTHS_DEF.forEach(s=>{counts[s.id]=claimHistory.filter(c=>c.id===s.id).length;});
+  const total=claimHistory.length||1;
+  const topDef=STRENGTHS_DEF.reduce((a,b)=>counts[a.id]>=counts[b.id]?a:b);
+
+  document.getElementById('profile-total').textContent=claimHistory.length;
+  document.getElementById('profile-streak').textContent=12+Math.floor(claimHistory.length/6);
+  document.getElementById('profile-tag').textContent='⚡ Top Trait: '+topDef.word;
+  document.getElementById('profile-tag').style.background=topDef.color+'18';
+  document.getElementById('profile-tag').style.color=topDef.color;
+  document.getElementById('profile-tag').style.border=`1px solid ${topDef.color}30`;
+
+  // Top 4 trait bars
+  const sorted=[...STRENGTHS_DEF].sort((a,b)=>counts[b.id]-counts[a.id]).slice(0,4);
+  document.getElementById('profile-bars').innerHTML=sorted.map(s=>{
+    const pct=Math.round((counts[s.id]/total)*100);
+    return `<div class="tbl-item">
+      <div class="tbl-header">
+        <div class="tbl-name">${s.word}</div>
+        <div class="tbl-pct" style="color:${s.color};">${pct}%</div>
+      </div>
+      <div class="tbl-track">
+        <div class="tbl-fill" style="width:${pct}%;background:${s.color};"></div>
+      </div>
+    </div>`;
+  }).join('');
+
+  document.getElementById('ai-insight-text').innerHTML=
+    `You claim <strong style="color:${topDef.color};">${topDef.word}</strong> most often — ${counts[topDef.id]} times and counting. Your identity pattern is building real momentum. Keep showing up.`;
+}
+
+// ============================================================
+// TOGGLE
+// ============================================================
+function toggleThis(btn){
+  btn.classList.toggle('on');
+  btn.classList.toggle('off');
+}
+
+// ============================================================
+// INIT
+// ============================================================
+refreshHome();
+</script>
+</body>
+</html>
